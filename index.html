@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d2a24">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d2a24'/%3E%3Cpath d='M40 14a20 20 0 1 0 0 36a16 16 0 1 1 0-36z' fill='%23d9b45a'/%3E%3C/svg%3E">
+<title>Время намаза — Песчанка (Баимский ГОК)</title>
+<style>
+:root{
+  --bg:#0b1f1b; --panel:#12302a; --panel2:#173a33; --line:#24534a;
+  --text:#eef3ef; --muted:#9db8b0; --gold:#d9b45a; --gold2:#f0d58c;
+  --accent:#3fae8c; --now:#2b6f5c; --warn:#e9a24c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-text-size-adjust:100%}
+.wrap{max-width:980px;margin:0 auto;padding:16px 14px 40px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:14px}
+h1{font-size:22px;margin:0;letter-spacing:.2px}
+h1 small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:4px}
+.clock{text-align:right}
+.clock .t{font-size:30px;font-variant-numeric:tabular-nums;font-weight:600;color:var(--gold2)}
+.clock .d{font-size:13px;color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.today-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:12px}
+.today-head h2{margin:0;font-size:18px}
+.today-head .hijri{color:var(--gold);font-size:14px}
+.next{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+  background:linear-gradient(135deg,#1d4a40,#173a33);border:1px solid #2f6a5c;border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.next .lbl{color:var(--muted);font-size:13px}
+.next .nm{font-size:20px;font-weight:600}
+.next .cd{font-size:26px;font-weight:700;color:var(--gold2);font-variant-numeric:tabular-nums}
+.times{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.tm{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;position:relative}
+.tm .n{font-size:13px;color:var(--muted)}
+.tm .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:4px}
+.tm .s{font-size:11px;color:var(--warn);margin-top:2px;min-height:13px}
+.tm.sun .v{color:var(--muted);font-weight:500}
+.tm.cur{background:var(--now);border-color:var(--accent);box-shadow:0 0 0 2px rgba(63,174,140,.35) inset}
+.tm.cur .n{color:#d8efe7}
+.tm.nxt{border-color:var(--gold)}
+.note{font-size:12px;color:var(--warn);margin-top:10px;line-height:1.45}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:22px 0 10px}
+.section-title h3{margin:0;font-size:17px}
+.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;
+  padding:8px 12px;font-size:14px;cursor:pointer;font-family:inherit}
+.btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.gold{border-color:var(--gold);color:var(--gold2)}
+.cal-nav{display:flex;align-items:center;gap:8px}
+.cal-nav .m{min-width:150px;text-align:center;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.dow{font-size:12px;color:var(--muted);text-align:center;padding:4px 0}
+.day{background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-height:64px;padding:5px 6px;
+  cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;font-variant-numeric:tabular-nums}
+.day .num{font-weight:600;font-size:15px}
+.day .mini{font-size:10.5px;color:var(--muted);line-height:1.3}
+.day.empty{background:transparent;border:none;cursor:default}
+.day.off{opacity:.3;cursor:default}
+.day.fri .num{color:var(--gold)}
+.day.today{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.day.sel{background:var(--now);border-color:var(--accent)}
+.day:not(.empty):not(.off):hover{border-color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+th,td{padding:7px 4px;text-align:center;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500;font-size:12.5px;position:sticky;top:0;background:var(--panel)}
+td:first-child,th:first-child{text-align:left;padding-left:8px}
+tr.today td{background:rgba(217,180,90,.12)}
+tr.sel td{background:rgba(63,174,140,.18)}
+tr.fri td:first-child{color:var(--gold)}
+tr{cursor:pointer}
+.mark{color:var(--warn)}
+.plus{font-size:10px;color:var(--warn);vertical-align:super}
+.tblwrap{overflow-x:auto}
+details{margin-top:22px}
+summary{cursor:pointer;font-weight:600;font-size:15px;padding:6px 0}
+.set{display:grid;grid-template-columns:1fr;gap:12px;margin-top:10px}
+.set label{font-size:13px;color:var(--muted);display:block;margin-bottom:4px}
+select,input[type=number]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;
+  padding:7px 8px;font-size:14px;font-family:inherit}
+.adj{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.adj input{width:100%}
+.info{font-size:13px;color:var(--muted);line-height:1.55}
+.info b{color:var(--text);font-weight:600}
+.banner{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;color:var(--muted)}
+.chip b{color:var(--gold2);font-weight:600}
+.hol{background:rgba(217,180,90,.12);border:1px solid rgba(217,180,90,.5);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px;line-height:1.45}
+.hol b{color:var(--gold2)}
+.ram{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.ram .box{background:linear-gradient(135deg,#3a2f14,#2a2412);border:1px solid #7a6330;border-radius:12px;padding:10px 12px}
+.ram .box .n{font-size:13px;color:#e8d49c}
+.ram .box .v{font-size:26px;font-weight:700;color:var(--gold2);font-variant-numeric:tabular-nums}
+.ram .box .s{font-size:12px;color:#cdbb86}
+.ram .full{grid-column:1/-1;font-size:13px;color:#e8d49c;text-align:center}
+.next .sub{font-size:13px;color:var(--gold);margin-top:4px}
+.day.ramd{background:#2b2a17;border-color:#5c5326}
+.day.hold{position:relative}
+.day.hold::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.hlist{display:grid;gap:8px}
+.hitem{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
+.hitem:hover{border-color:var(--accent)}
+.hitem.past{opacity:.45}
+.hitem.big{border-color:rgba(217,180,90,.6)}
+.hitem .t{font-weight:600}
+.hitem .d{font-size:13px;color:var(--muted);margin-top:2px}
+.hitem .c{font-size:13px;color:var(--gold2);white-space:nowrap;text-align:right}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.locbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{background:transparent;border:none;color:var(--muted);padding:8px 12px;border-radius:9px;font-size:14px;cursor:pointer;font-family:inherit}
+.seg button.on{background:var(--now);color:#fff}
+.locst{font-size:12.5px;color:var(--muted);line-height:1.4}
+.locst.err{color:var(--warn)}
+@media (max-width:640px){
+  .ram .box .v{font-size:22px}
+  .times{grid-template-columns:repeat(3,1fr)}
+  .tm .v{font-size:20px}
+  .day{min-height:48px;padding:4px}
+  .day .mini{display:none}
+  .adj{grid-template-columns:repeat(3,1fr)}
+  .clock .t{font-size:24px}
+  th,td{padding:6px 2px;font-size:12.5px}
+}
+@media print{
+  body{background:#fff;color:#000}
+  .card,.tm,.day{background:#fff;border-color:#999}
+  .clock,.next,#calCard,details,.btn{display:none!important}
+  th{background:#fff;color:#000}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Время намаза
+      <small><span id="locLine">м-е Песчанка, Баимский ГОК · Билибинский р-н, Чукотский АО</span><br>
+      Метод ДУМ РФ (Фаджр 16°, Иша 15°) · Аср по ханафитскому мазхабу · <span id="tzLine">UTC+12</span></small>
+    </h1>
+    <div class="clock"><div class="t" id="clk">--:--:--</div><div class="d" id="clkd">Время Чукотки</div></div>
+  </header>
+
+  <div class="locbar">
+    <div class="seg"><button id="locP">📍 Песчанка</button><button id="locG">🛰 По геолокации</button></div>
+    <button class="btn" id="locUpd" style="display:none">↻ Обновить место</button>
+    <div class="locst" id="locSt"></div>
+  </div>
+  <div class="banner" id="banner"></div>
+  <div class="card" id="dayCard">
+    <div class="today-head">
+      <h2 id="dayTitle">Сегодня</h2>
+      <span class="hijri" id="dayHijri"></span>
+    </div>
+    <div id="holBox"></div>
+    <div id="ramBox"></div>
+    <div class="next" id="nextBox">
+      <div><div class="lbl" id="nextLbl">Следующий намаз</div><div class="nm" id="nextName">—</div><div class="sub" id="fastCd"></div></div>
+      <div style="text-align:right"><div class="lbl" id="nextAt"></div><div class="cd" id="nextCd">--:--:--</div></div>
+    </div>
+    <div class="times" id="times"></div>
+    <div class="note" id="dayNote"></div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn gold" id="btnToday" style="display:none">← Вернуться к сегодняшнему дню</button>
+      <button class="btn" id="btnPrev">‹ Пред. день</button>
+      <button class="btn" id="btnNext">След. день ›</button>
+    </div>
+  </div>
+
+  <div id="calCard">
+    <div class="section-title">
+      <h3>Календарь</h3>
+      <div class="cal-nav">
+        <button class="btn" id="mPrev">‹</button>
+        <div class="m" id="mTitle"></div>
+        <button class="btn" id="mNext">›</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="grid" id="grid"></div>
+      <div class="legend"><span><i style="background:var(--gold)"></i>праздник / особая ночь</span><span><i style="background:#2b2a17;border:1px solid #5c5326"></i>Рамадан</span><span><i style="border:1px solid var(--gold)"></i>сегодня</span><span style="color:var(--gold)">Пт: джума</span></div>
+    </div>
+  </div>
+
+  <div class="section-title"><h3>Рамадан 1448 · ураза</h3><span class="chip">8 февраля – 8 марта 2027</span></div>
+  <div class="card tblwrap" style="padding:6px">
+    <table>
+      <thead><tr><th>Дата</th><th>День</th><th>Сухур до</th><th>Ифтар</th><th>Пост длится</th></tr></thead>
+      <tbody id="ramBody"></tbody>
+    </table>
+    <div class="note" style="padding:4px 8px 8px">Сухур заканчивается с наступлением Фаджра, ифтар наступает в Магриб (закат). Ночь Предопределения ожидается с 5 на 6 марта. Таравих начинается вечером 7 февраля после Иши.</div>
+  </div>
+
+  <div class="section-title"><h3>Праздники и особые ночи</h3></div>
+  <div class="hlist" id="hList"></div>
+
+  <div class="section-title">
+    <h3 id="tblTitle">Таблица на месяц</h3>
+    <button class="btn" onclick="window.print()">Печать</button>
+  </div>
+  <div class="card tblwrap" style="padding:6px">
+    <table>
+      <thead><tr><th>Дата</th><th>Фаджр</th><th>Восход</th><th>Зухр</th><th>Аср</th><th>Магриб</th><th>Иша</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <details>
+    <summary>Настройки</summary>
+    <div class="card set">
+      <div>
+        <label for="hl">Если Фаджр и Иша не наступают (белые ночи, апрель–август)</label>
+        <select id="hl">
+          <option value="angle">По углу: доля ночи = угол/60 (по умолчанию)</option>
+          <option value="seventh">1/7 ночи</option>
+          <option value="midnight">Середина ночи</option>
+        </select>
+      </div>
+      <div>
+        <label>Поправки в минутах (если ваша мечеть или имам даёт свои поправки)</label>
+        <div class="adj">
+          <div><label>Фаджр</label><input type="number" id="a_fajr" step="1" value="0"></div>
+          <div><label>Восход</label><input type="number" id="a_sunrise" step="1" value="0"></div>
+          <div><label>Зухр</label><input type="number" id="a_dhuhr" step="1" value="0"></div>
+          <div><label>Аср</label><input type="number" id="a_asr" step="1" value="0"></div>
+          <div><label>Магриб</label><input type="number" id="a_sunset" step="1" value="0"></div>
+          <div><label>Иша</label><input type="number" id="a_isha" step="1" value="0"></div>
+        </div>
+      </div>
+      <div>
+        <label for="imsak">Закончить сухур раньше Фаджра на (мин) — для осторожности (имсак)</label>
+        <input type="number" id="imsak" min="0" max="30" step="1" value="0" style="width:90px">
+      </div>
+      <div><button class="btn" id="reset">Сбросить настройки</button></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>Как считается</summary>
+    <div class="card info">
+      <p><b>Место:</b> месторождение Песчанка (Баимский ГОК), 66,60° с.ш., 164,57° в.д. Часовой пояс Чукотки, UTC+12.
+      Страница показывает время Чукотки, даже если часы телефона настроены на другой пояс.</p>
+      <p><b>Фаджр:</b> солнце на 16° ниже горизонта. <b>Иша:</b> 15° ниже горизонта (параметры ДУМ РФ).
+      <b>Зухр:</b> истинный полдень. <b>Аср (ханафитский):</b> тень предмета равна двум его длинам плюс полуденная тень.
+      <b>Магриб:</b> закат.</p>
+      <p><b>По геолокации:</b> если выбрать «По геолокации», расчёт делается по координатам телефона (GPS работает и без интернета). Часовой пояс берётся из настроек телефона, поэтому время на телефоне должно быть местным. Последнее определённое место запоминается. Кнопка «Песчанка» возвращает расчёт для месторождения.</p>
+      <p><b>Высокая широта.</b> Песчанка лежит почти на Полярном круге:</p>
+      <p>• <b>Декабрь:</b> солнце поднимается лишь на несколько минут, поэтому Аср наступает почти сразу после Зухра. Примерно с 18 по 26 декабря он по формуле не определяется. В эти дни Аср берётся по той же доле дня, что и в ближайший день, где он рассчитывается.</p>
+      <p>• <b>Апрель–август:</b> солнце не опускается на 15–16° под горизонт. Тогда Фаджр и Иша ставятся по выбранному правилу (по умолчанию: доля ночи = угол/60).</p>
+      <p>• <b>Июнь:</b> солнце не заходит (полярный день). Восход, Магриб, Иша и Фаджр берутся по ближайшему дню, где был закат.</p>
+      <p>Такие значения отмечены знаком <span class="mark">*</span>. Отметка <span class="plus">+1</span> значит, что время приходится уже на ночь после полуночи.</p>
+      <p><b>Даты праздников</b> на 2027 год взяты из опубликованных календарей. Начало лунного месяца зависит от наблюдения новолуния, поэтому даты могут сдвинуться на один день. Окончательные даты объявляет ДУМ РФ. Даты в конце 2027 года (Рагаиб, Мирадж) рассчитаны и отмечены как ориентировочные.</p>
+      <p>Расчёт идёт прямо в браузере, интернет не нужен. Это астрономический расчёт. Если в вашей общине или у имама принято другое расписание, сверьтесь с ним и при необходимости задайте поправки в настройках.</p>
+    </div>
+  </details>
+</div>
+
+<script>
+// ===== Расчёт времени намаза (на основе алгоритма PrayTimes) =====
+var PT = (function () {
+  var D2R = Math.PI / 180, R2D = 180 / Math.PI;
+  function sin(d) { return Math.sin(d * D2R); }
+  function cos(d) { return Math.cos(d * D2R); }
+  function tan(d) { return Math.tan(d * D2R); }
+  function asin(x) { return R2D * Math.asin(x); }
+  function acos(x) { return R2D * Math.acos(x); }
+  function atan2(y, x) { return R2D * Math.atan2(y, x); }
+  function acot(x) { return R2D * Math.atan(1 / x); }
+  function fix(a, b) { a = a - b * Math.floor(a / b); return a < 0 ? a + b : a; }
+  function fixHour(h) { return fix(h, 24); }
+
+  function julian(y, m, d) {
+    if (m <= 2) { y -= 1; m += 12; }
+    var A = Math.floor(y / 100), B = 2 - A + Math.floor(A / 4);
+    return Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d + B - 1524.5;
+  }
+  function sunPosition(jd) {
+    var D = jd - 2451545.0;
+    var g = fix(357.529 + 0.98560028 * D, 360);
+    var q = fix(280.459 + 0.98564736 * D, 360);
+    var L = fix(q + 1.915 * sin(g) + 0.020 * sin(2 * g), 360);
+    var e = 23.439 - 0.00000036 * D;
+    var RA = atan2(cos(e) * sin(L), cos(L)) / 15;
+    return { decl: asin(sin(e) * sin(L)), eqt: q / 15 - fixHour(RA) };
+  }
+
+  function compute(y, m, d, o) {
+    // o: {lat, lng, tz, fajr, isha, asrFactor}
+    var jDate = julian(y, m, d) - o.lng / (15 * 24);
+    function midDay(t) { var eqt = sunPosition(jDate + t).eqt; return fixHour(12 - eqt); }
+    function angleTime(angle, t, ccw) {
+      var decl = sunPosition(jDate + t).decl, noon = midDay(t);
+      var c = (-sin(angle) - sin(decl) * sin(o.lat)) / (cos(decl) * cos(o.lat));
+      if (c > 1 || c < -1) return NaN;
+      var T = acos(c) / 15;
+      return noon + (ccw ? -T : T);
+    }
+    function asrTime(factor, t) {
+      var decl = sunPosition(jDate + t).decl;
+      var noonAlt = 90 - Math.abs(o.lat - decl);
+      if (noonAlt <= 0) return NaN;
+      var angle = -acot(factor + tan(Math.abs(o.lat - decl)));
+      return angleTime(angle, t);
+    }
+    var t = { fajr: 5, sunrise: 6, dhuhr: 12, asr: 13, sunset: 18, isha: 18 };
+    for (var i = 0; i < 3; i++) {
+      var p = {};
+      for (var k in t) p[k] = (isNaN(t[k]) ? ({ fajr: 5, sunrise: 6, dhuhr: 12, asr: 13, sunset: 18, isha: 18 })[k] : t[k]) / 24;
+      t = {
+        fajr: angleTime(o.fajr, p.fajr, true),
+        sunrise: angleTime(0.833, p.sunrise, true),
+        dhuhr: midDay(p.dhuhr),
+        asr: asrTime(o.asrFactor, p.asr),
+        sunset: angleTime(0.833, p.sunset),
+        isha: angleTime(o.isha, p.isha)
+      };
+    }
+    var shift = o.tz - o.lng / 15;
+    for (var k2 in t) t[k2] += shift;
+    return t; // часы местного времени (могут быть NaN)
+  }
+
+  function timeDiff(a, b) { return fixHour(b - a); }
+
+  // Полный расчёт с учётом высоких широт
+  function day(y, m, d, o) {
+    var t = compute(y, m, d, o), flags = {};
+    // 1) Полярный день/ночь: нет восхода/заката -> ближайший день, где они есть
+    if (isNaN(t.sunrise) || isNaN(t.sunset)) {
+      var base = new Date(Date.UTC(y, m - 1, d));
+      for (var k = 1; k <= 120; k++) {
+        var found = null;
+        for (var s = -1; s <= 1; s += 2) {
+          var dt = new Date(base.getTime() + s * k * 86400000);
+          var tt = compute(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate(), o);
+          if (!isNaN(tt.sunrise) && !isNaN(tt.sunset)) {
+            tt = adjustNight(tt, o, {});
+            found = tt; break;
+          }
+        }
+        if (found) {
+          t.fajr = found.fajr; t.sunrise = found.sunrise; t.sunset = found.sunset; t.isha = found.isha;
+          flags.polar = true; flags.fajr = true; flags.isha = true;
+          break;
+        }
+      }
+      if (isNaN(t.asr)) { t.asr = t.dhuhr + (t.sunset - t.dhuhr) / 2; flags.asr = true; }
+      return { t: t, flags: flags };
+    }
+    t = adjustNight(t, o, flags);
+    if (isNaN(t.asr)) { t.asr = t.dhuhr + (t.sunset - t.dhuhr) / 2; flags.asr = true; }
+    return { t: t, flags: flags };
+  }
+
+  // Правило для высоких широт: если Фаджр/Иша не наступают
+  // (или отстоят от восхода/заката больше допустимой доли ночи)
+  function adjustNight(t, o, flags) {
+    var night = timeDiff(t.sunset, t.sunrise);
+    var method = o.highLat || 'angle';
+    function portion(angle) {
+      if (method === 'seventh') return night / 7;
+      if (method === 'midnight') return night / 2;
+      return (angle / 60) * night; // angle-based
+    }
+    var fp = portion(o.fajr);
+    if (isNaN(t.fajr) || (method !== 'none' && timeDiff(t.fajr, t.sunrise) > fp)) {
+      if (isNaN(t.fajr) || method !== 'none') { t.fajr = t.sunrise - (method === 'none' ? night / 7 : fp); flags.fajr = true; }
+    }
+    var ip = portion(o.isha);
+    if (isNaN(t.isha) || (method !== 'none' && timeDiff(t.sunset, t.isha) > ip)) {
+      if (isNaN(t.isha) || method !== 'none') { t.isha = t.sunset + (method === 'none' ? night / 7 : ip); flags.isha = true; }
+    }
+    return t;
+  }
+
+  // Аср не определяется (солнце в полдень у горизонта) -> доля дня из ближайшего дня
+  function asrFraction(y, m, d, o) {
+    var base = new Date(Date.UTC(y, m - 1, d));
+    for (var k = 1; k <= 60; k++) {
+      for (var s = -1; s <= 1; s += 2) {
+        var dt = new Date(base.getTime() + s * k * 86400000);
+        var tt = compute(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate(), o);
+        if (!isNaN(tt.asr) && !isNaN(tt.sunset)) return (tt.asr - tt.dhuhr) / (tt.sunset - tt.dhuhr);
+      }
+    }
+    return 0.5;
+  }
+  function dayFull(y, m, d, o) {
+    var r = day(y, m, d, o);
+    if (r.flags.asr) r.t.asr = r.t.dhuhr + asrFraction(y, m, d, o) * (r.t.sunset - r.t.dhuhr);
+    return r;
+  }
+
+  return { day: dayFull, compute: compute };
+})();
+
+
+
+(function(){
+  var PESCH = {lat:66.5997, lng:164.5667, tz:12};
+  var LOC = {lat:66.5997, lng:164.5667, tz:12, fajr:16, isha:15, asrFactor:2, highLat:'angle'};
+  var START = {y:2026, m:12, d:15}, END = {y:2027, m:12, d:31};
+  var KEYS = ['fajr','sunrise','dhuhr','asr','sunset','isha'];
+  var NAMES = {fajr:'Фаджр', sunrise:'Восход', dhuhr:'Зухр', asr:'Аср', sunset:'Магриб', isha:'Иша'};
+  var MONTHS = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+  var MONTHS_G = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+  var DOW = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+  var DOWS = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+
+  var RAMADAN = {start:{y:2027,m:2,d:8}, end:{y:2027,m:3,d:8}};
+  // night:true — особая ночь: наступает вечером указанной даты (с date на следующий день)
+  var HOLIDAYS = [
+    {date:'2027-01-04', night:true, name:'Ночь Мирадж', desc:'Ночь вознесения Пророка ﷺ, 27 раджаба'},
+    {date:'2027-01-22', night:true, name:'Ночь Бараат', desc:'Ночь очищения, 15 шаабана'},
+    {date:'2027-02-07', night:true, name:'Первый таравих', desc:'Вечером после Иши — первый таравих, утром начинается пост'},
+    {date:'2027-02-08', name:'Начало Рамадана', desc:'Первый день поста (уразы)', big:true},
+    {date:'2027-03-05', night:true, name:'Ночь Предопределения', desc:'Ляйлят аль-Кадр, 27-я ночь Рамадана', big:true},
+    {date:'2027-03-09', name:'Ураза-байрам', desc:'Праздник разговения, 1 шавваля. Праздничный намаз утром', big:true},
+    {date:'2027-05-15', name:'День Арафа', desc:'9 зуль-хиджа, желательный пост'},
+    {date:'2027-05-16', name:'Курбан-байрам', desc:'Праздник жертвоприношения, 16–18 мая', big:true, days:3},
+    {date:'2027-06-06', name:'Исламский Новый год', desc:'1 мухаррама 1449 г. х.'},
+    {date:'2027-06-15', name:'Ашура', desc:'10 мухаррама, желательный пост (вместе с 9-м или 11-м)'},
+    {date:'2027-08-14', night:true, name:'Мавлид', desc:'Ночь рождения Пророка ﷺ, 12 раби-уль-авваль'},
+    {date:'2027-12-02', night:true, name:'Ночь Рагаиб', desc:'Первая пятничная ночь раджаба (ориентировочно)'},
+    {date:'2027-12-24', night:true, name:'Ночь Мирадж', desc:'27 раджаба 1449 (ориентировочно)'}
+  ];
+  function parseD(str){ var a=str.split('-'); return {y:+a[0],m:+a[1],d:+a[2]}; }
+  HOLIDAYS.forEach(function(h){ h.o = parseD(h.date); });
+  function holidaysOn(o){
+    var k = key(o), res=[];
+    HOLIDAYS.forEach(function(h){ var hk=key(h.o), n=h.days||1;
+      for (var i=0;i<n;i++) if (key(addDays(h.o,i))===k) res.push({h:h, part:i}); });
+    return res;
+  }
+  function inRamadan(o){ var k=key(o); return k>=key(RAMADAN.start) && k<=key(RAMADAN.end); }
+  function ramDay(o){ return Math.round((Date.UTC(o.y,o.m-1,o.d)-Date.UTC(RAMADAN.start.y,RAMADAN.start.m-1,RAMADAN.start.d))/86400000)+1; }
+  function daysBetween(a,b){ return Math.round((Date.UTC(b.y,b.m-1,b.d)-Date.UTC(a.y,a.m-1,a.d))/86400000); }
+  function hhmm(h){ var f=fmt(h); return typeof f==='string'?f:f.s; }
+  function dur(h){ var m=Math.round(h*60); return Math.floor(m/60)+' ч '+String(m%60).padStart(2,'0')+' мин'; }
+  function suhurEnd(r){ return r.t.fajr - (Number(settings.imsak)||0)/60; }
+  function nightLabel(h){ var n=addDays(h.o,1); return 'ночь с '+h.o.d+(h.o.m!==n.m?' '+MONTHS_G[h.o.m-1]:'')+' на '+n.d+' '+MONTHS_G[n.m-1]; }
+  function dateLabel(h){ if(h.night) return nightLabel(h); if(h.days){ var e=addDays(h.o,h.days-1); return h.o.d+'–'+e.d+' '+MONTHS_G[e.m-1]; } return h.o.d+' '+MONTHS_G[h.o.m-1]; }
+  function plural(n,a,b,c){ var m=n%10, mm=n%100; if(m===1&&mm!==11) return a; if(m>=2&&m<=4&&(mm<10||mm>=20)) return b; return c; }
+
+  var settings = {highLat:'angle', imsak:0, adj:{fajr:0,sunrise:0,dhuhr:0,asr:0,sunset:0,isha:0}};
+  try { var s = JSON.parse(localStorage.getItem('namaz_peschanka') || 'null'); if (s) settings = s; } catch(e){}
+  if (settings.imsak==null) settings.imsak=0;
+  if (!settings.loc) settings.loc='pesch';
+  function isGeo(){ return settings.loc==='geo' && settings.geo; }
+  function curLat(){ return isGeo()?settings.geo.lat:PESCH.lat; }
+  function curLng(){ return isGeo()?settings.geo.lng:PESCH.lng; }
+  // часовой пояс: Песчанка — UTC+12; геолокация — пояс, установленный в телефоне
+  function tzFor(o){ return isGeo() ? -new Date(o.y,o.m-1,o.d,12).getTimezoneOffset()/60 : PESCH.tz; }
+  function tzNow(){ return isGeo() ? -new Date().getTimezoneOffset()/60 : PESCH.tz; }
+  function tzStr(h){ var sg=h<0?'−':'+', a=Math.abs(h), hh=Math.floor(a), mm=Math.round((a-hh)*60); return 'UTC'+sg+hh+(mm?':'+String(mm).padStart(2,'0'):''); }
+  function coordStr(lat,lng){ return Math.abs(lat).toFixed(4).replace('.',',')+'° '+(lat>=0?'с.ш.':'ю.ш.')+', '+Math.abs(lng).toFixed(4).replace('.',',')+'° '+(lng>=0?'в.д.':'з.д.'); }
+  function save(){ try{ localStorage.setItem('namaz_peschanka', JSON.stringify(settings)); }catch(e){} }
+
+  // ----- даты в поясе UTC+12 -----
+  function nowChukotka(){ var n = new Date(Date.now() + tzNow()*3600000);
+    return {y:n.getUTCFullYear(), m:n.getUTCMonth()+1, d:n.getUTCDate(), h:n.getUTCHours(), mi:n.getUTCMinutes(), s:n.getUTCSeconds()}; }
+  function key(o){ return o.y*10000+o.m*100+o.d; }
+  function addDays(o,n){ var t=new Date(Date.UTC(o.y,o.m-1,o.d)+n*86400000); return {y:t.getUTCFullYear(),m:t.getUTCMonth()+1,d:t.getUTCDate()}; }
+  function dow(o){ return new Date(Date.UTC(o.y,o.m-1,o.d)).getUTCDay(); }
+  function inRange(o){ var k=key(o); return k>=key(START) && k<=key(END); }
+
+  var cache = {};
+  function times(o){
+    var tz = tzFor(o);
+    var k = key(o)+settings.highLat+JSON.stringify(settings.adj)+'|'+curLat()+'|'+curLng()+'|'+tz;
+    if (cache[k]) return cache[k];
+    var opt = {}; for (var p in LOC) opt[p]=LOC[p]; opt.highLat = settings.highLat;
+    opt.lat = curLat(); opt.lng = curLng(); opt.tz = tz;
+    var r = PT.day(o.y,o.m,o.d,opt);
+    for (var i=0;i<KEYS.length;i++){ var kk=KEYS[i]; r.t[kk] = Math.round((r.t[kk] + (Number(settings.adj[kk])||0)/60)*60)/60; }
+    return (cache[k]=r);
+  }
+  function fmt(h){
+    if (isNaN(h)) return '—';
+    var mins = Math.round(h*60); var day = Math.floor(mins/1440); mins -= day*1440;
+    var s = String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');
+    return {s:s, plus:day};
+  }
+  function fmtHTML(h, mark){
+    var f = fmt(h); if (typeof f === 'string') return f;
+    return f.s + (f.plus>0?'<span class="plus">+1</span>':'') + (f.plus<0?'<span class="plus">−1</span>':'') + (mark?'<span class="mark">*</span>':'');
+  }
+  function markFor(r,k){
+    var f=r.flags;
+    if (f.polar && (k==='sunrise'||k==='sunset'||k==='fajr'||k==='isha')) return true;
+    if (k==='fajr' && f.fajr) return true;
+    if (k==='isha' && f.isha) return true;
+    if (k==='asr' && f.asr) return true;
+    return false;
+  }
+  function hijri(o){
+    try{
+      var parts = new Intl.DateTimeFormat('ru-RU-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})
+        .formatToParts(new Date(Date.UTC(o.y,o.m-1,o.d,12)));
+      var g = {}; parts.forEach(function(p){ g[p.type]=p.value; });
+      return g.day + ' ' + g.month + ' ' + String(g.year).replace(/\D/g,'') + ' г. х.';
+    }catch(e){ return ''; }
+  }
+  function absMs(o,h){ return Date.UTC(o.y,o.m-1,o.d) + (h - tzFor(o))*3600000; }
+
+  // ----- состояние -----
+  var today = nowChukotka(); today = {y:today.y,m:today.m,d:today.d};
+  var sel = inRange(today) ? today : START;
+  var view = {y:sel.y, m:sel.m};
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  function renderDay(){
+    var r = times(sel), isToday = key(sel)===key(today);
+    $('dayTitle').textContent = (isToday?'Сегодня, ':'') + DOW[dow(sel)].toLowerCase().replace(/^./,function(c){return isToday?c:c.toUpperCase();}) + ', ' + sel.d + ' ' + MONTHS_G[sel.m-1] + ' ' + sel.y;
+    $('dayHijri').textContent = hijri(sel);
+    $('btnToday').style.display = (isToday || !inRange(today)) ? 'none' : '';
+    $('btnPrev').disabled = key(addDays(sel,-1)) < key(START);
+    $('btnNext').disabled = key(addDays(sel,1)) > key(END);
+
+    var cur = null, nxt = null;
+    if (isToday){ var st = status(); cur = st.cur; nxt = st.next && key(st.next.day)===key(today) ? st.next.k : null; }
+    var html = '';
+    for (var i=0;i<KEYS.length;i++){
+      var k=KEYS[i], m = markFor(r,k);
+      var cls = 'tm' + (k==='sunrise'?' sun':'') + (cur===k?' cur':'') + (nxt===k?' nxt':'');
+      html += '<div class="'+cls+'"><div class="n">'+NAMES[k]+(dow(sel)===5&&k==='dhuhr'?' (Джума)':'')+'</div><div class="v">'+fmtHTML(r.t[k], m)+'</div><div class="s">'+(cur===k?'сейчас':(nxt===k?'следующий':''))+'</div></div>';
+    }
+    $('times').innerHTML = html;
+    var notes = [];
+    if (r.flags.polar) notes.push('Полярный день: солнце не заходит. Восход, Магриб, Фаджр и Иша взяты по ближайшему дню с закатом.');
+    else if (r.flags.fajr || r.flags.isha) notes.push('Белые ночи: солнце не опускается на 15–16°. Фаджр и Иша рассчитаны по правилу для высоких широт (см. настройки).');
+    if (r.flags.asr) notes.push('Солнце в полдень у самого горизонта. Аср рассчитан по доле дня из ближайшего дня.');
+    $('dayNote').innerHTML = notes.length ? '<span class="mark">*</span> ' + notes.join(' ') : '';
+    $('nextBox').style.display = isToday ? '' : 'none';
+
+    // праздники
+    var hs = holidaysOn(sel), hh='';
+    hs.forEach(function(x){ var h=x.h;
+      hh += '<div class="hol">🌙 <b>'+h.name+(h.days?' — '+(x.part+1)+'-й день':'')+'</b>'+(h.night?' · вечером, '+nightLabel(h):'')+'<br>'+h.desc+'</div>'; });
+    $('holBox').innerHTML = hh;
+
+    // Рамадан
+    if (inRamadan(sel)){
+      var nd = ramDay(sel), fastLen = r.t.sunset - suhurEnd(r);
+      $('ramBox').innerHTML = '<div class="ram">'
+        + '<div class="box"><div class="n">Сухур до</div><div class="v">'+hhmm(suhurEnd(r))+'</div><div class="s">'+(Number(settings.imsak)?'имсак, за '+settings.imsak+' мин до Фаджра':'наступление Фаджра')+'</div></div>'
+        + '<div class="box"><div class="n">Ифтар</div><div class="v">'+hhmm(r.t.sunset)+'</div><div class="s">Магриб (закат)</div></div>'
+        + '<div class="full">Рамадан, '+nd+'-й день поста · пост длится '+dur(fastLen)+'</div></div>';
+    } else $('ramBox').innerHTML = '';
+  }
+
+  function renderBanner(){
+    var b=[], dr = daysBetween(today, RAMADAN.start);
+    if (dr>0) b.push('<span class="chip">До Рамадана: <b>'+dr+' '+plural(dr,'день','дня','дней')+'</b> (с 8 февраля)</span>');
+    else if (inRamadan(today)) b.push('<span class="chip">Рамадан: <b>'+ramDay(today)+'-й день поста</b></span>');
+    for (var i=0;i<HOLIDAYS.length;i++){ var h=HOLIDAYS[i], dd=daysBetween(today,h.o);
+      if (dd>=0){ b.push('<span class="chip">Ближайшее: <b>'+h.name+'</b> — '+(dd===0?'сегодня':'через '+dd+' '+plural(dd,'день','дня','дней'))+'</span>'); break; } }
+    $('banner').innerHTML = b.join('');
+  }
+
+  function renderHolidays(){
+    var html='';
+    HOLIDAYS.forEach(function(h,i){ var dd=daysBetween(today,h.o), last=daysBetween(today,addDays(h.o,(h.days||1)-1));
+      var c = last<0 ? 'прошло' : (dd<=0 ? 'сегодня' : 'через '+dd+' '+plural(dd,'день','дня','дней'));
+      html += '<div class="hitem'+(last<0?' past':'')+(h.big?' big':'')+'" data-i="'+i+'"><div><div class="t">'+h.name+'</div><div class="d">'+dateLabel(h)+' '+h.o.y+' · '+h.desc+'</div></div><div class="c">'+c+'</div></div>';
+    });
+    $('hList').innerHTML = html;
+  }
+
+  function renderRamadan(){
+    var html='', o=RAMADAN.start;
+    while (key(o)<=key(RAMADAN.end)){
+      var r=times(o), cls=(key(o)===key(today)?'today ':'')+(key(o)===key(sel)?'sel ':'')+(dow(o)===5?'fri':'');
+      html += '<tr class="'+cls+'" data-k="'+o.y+'-'+o.m+'-'+o.d+'"><td>'+o.d+' '+MONTHS_G[o.m-1].slice(0,3)+' '+DOWS[(dow(o)+6)%7]+'</td><td>'+ramDay(o)+'</td><td>'+hhmm(suhurEnd(r))+'</td><td>'+hhmm(r.t.sunset)+'</td><td>'+dur(r.t.sunset-suhurEnd(r))+'</td></tr>';
+      o=addDays(o,1);
+    }
+    $('ramBody').innerHTML = html;
+  }
+
+  function status(){
+    // события вчера/сегодня/завтра в абсолютном времени
+    var ev = [];
+    for (var off=-1; off<=1; off++){
+      var dd = addDays(today, off), r = times(dd);
+      for (var i=0;i<KEYS.length;i++){ var k=KEYS[i]; if(!isNaN(r.t[k])) ev.push({k:k, day:dd, ms:absMs(dd, r.t[k])}); }
+    }
+    ev.sort(function(a,b){return a.ms-b.ms;});
+    var now = Date.now(), cur=null, next=null, curEv=null;
+    for (var j=0;j<ev.length;j++){
+      if (ev[j].ms <= now){ curEv = ev[j]; }
+      else if (!next && ev[j].k!=='sunrise'){ next = ev[j]; }
+    }
+    if (curEv && curEv.k!=='sunrise' && key(curEv.day)===key(today)) cur = curEv.k;
+    // восход: время Фаджра закончилось, следующий — Зухр
+    return {cur:cur, next:next, curEv:curEv};
+  }
+
+  function tick(){
+    var n = nowChukotka();
+    $('clk').textContent = [n.h,n.mi,n.s].map(function(x){return String(x).padStart(2,'0');}).join(':');
+    $('clkd').textContent = (isGeo()?'Время телефона · ':'Время Чукотки · ') + n.d + ' ' + MONTHS_G[n.m-1] + ' ' + n.y;
+    var nt = {y:n.y,m:n.m,d:n.d};
+    if (key(nt)!==key(today)){ var wasToday = key(sel)===key(today); today = nt; if (wasToday && inRange(today)) { sel = today; view={y:sel.y,m:sel.m}; renderAll(); return; } renderAll(); return; }
+    if (key(sel)===key(today)){
+      var st = status();
+      if (st.next){
+        var diff = Math.max(0, Math.floor((st.next.ms - Date.now())/1000));
+        var hh=Math.floor(diff/3600), mm=Math.floor(diff%3600/60), ss=diff%60;
+        $('nextName').textContent = NAMES[st.next.k] + (key(st.next.day)!==key(today)?' (завтра)':'');
+        var tt = new Date(st.next.ms + tzNow()*3600000);
+        $('nextAt').textContent = 'в ' + String(tt.getUTCHours()).padStart(2,'0')+':'+String(tt.getUTCMinutes()).padStart(2,'0') + ' · осталось';
+        $('nextCd').textContent = String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
+        if (diff===0) setTimeout(renderDay, 1200);
+      }
+      var fc='';
+      if (inRamadan(today) || inRamadan(addDays(today,1))){
+        var now=Date.now(), rt=times(today), rn=times(addDays(today,1));
+        var sEnd = inRamadan(today) ? absMs(today, suhurEnd(rt)) : null, ift = inRamadan(today) ? absMs(today, rt.t.sunset) : null;
+        var sNext = inRamadan(addDays(today,1)) ? absMs(addDays(today,1), suhurEnd(rn)) : null;
+        function cd(ms){ var x=Math.max(0,Math.floor((ms-now)/1000)); return Math.floor(x/3600)+' ч '+String(Math.floor(x%3600/60)).padStart(2,'0')+' мин'; }
+        if (sEnd && now < sEnd) fc = '🌙 До конца сухура: '+cd(sEnd);
+        else if (ift && now < ift) fc = '🌅 До ифтара: '+cd(ift);
+        else if (sNext) fc = '🌙 Сухур завтра до '+hhmm(suhurEnd(rn));
+      }
+      $('fastCd').textContent = fc;
+      // обновить подсветку текущего раз в минуту
+      if (n.s===0) renderDay();
+    }
+  }
+
+  function renderCal(){
+    $('mTitle').textContent = MONTHS[view.m-1] + ' ' + view.y;
+    $('mPrev').disabled = (view.y*12+view.m) <= (START.y*12+START.m);
+    $('mNext').disabled = (view.y*12+view.m) >= (END.y*12+END.m);
+    var html = '';
+    for (var i=0;i<7;i++) html += '<div class="dow">'+DOWS[i]+'</div>';
+    var first = {y:view.y,m:view.m,d:1}, lead = (dow(first)+6)%7;
+    for (var j=0;j<lead;j++) html += '<div class="day empty"></div>';
+    var dim = new Date(Date.UTC(view.y, view.m, 0)).getUTCDate();
+    for (var d=1; d<=dim; d++){
+      var o = {y:view.y,m:view.m,d:d}, ok = inRange(o);
+      var hs = holidaysOn(o);
+      var cls = 'day' + (ok?'':' off') + (dow(o)===5?' fri':'') + (inRamadan(o)?' ramd':'') + (hs.length?' hold':'') + (key(o)===key(today)?' today':'') + (key(o)===key(sel)?' sel':'');
+      var ttl = hs.map(function(x){return x.h.name;}).join(', ') + (inRamadan(o)?(hs.length?' · ':'')+'Рамадан, '+ramDay(o)+'-й день':'');
+      var mini = '';
+      if (ok){ var r = times(o); mini = '<div class="mini">'+fmt(r.t.fajr).s+'<br>'+fmt(r.t.sunset).s+'</div>'; }
+      html += '<div class="'+cls+'" data-d="'+d+'" title="'+ttl+'"><div class="num">'+d+'</div>'+mini+'</div>';
+    }
+    $('grid').innerHTML = html;
+  }
+
+  function renderTable(){
+    $('tblTitle').textContent = 'Таблица: ' + MONTHS[view.m-1].toLowerCase() + ' ' + view.y;
+    var dim = new Date(Date.UTC(view.y, view.m, 0)).getUTCDate(), html='';
+    for (var d=1; d<=dim; d++){
+      var o = {y:view.y,m:view.m,d:d}; if (!inRange(o)) continue;
+      var r = times(o), cls = (key(o)===key(today)?'today ':'') + (key(o)===key(sel)?'sel ':'') + (dow(o)===5?'fri':'');
+      html += '<tr class="'+cls+'" data-d="'+d+'"><td>'+d+' '+DOWS[(dow(o)+6)%7]+'</td>';
+      for (var i=0;i<KEYS.length;i++) html += '<td>'+fmtHTML(r.t[KEYS[i]], markFor(r,KEYS[i]))+'</td>';
+      html += '</tr>';
+    }
+    $('tbody').innerHTML = html;
+  }
+
+  function renderAll(){ renderBanner(); renderDay(); renderCal(); renderTable(); renderRamadan(); renderHolidays(); }
+  function select(o){ if(!inRange(o)) return; sel=o; view={y:o.y,m:o.m}; renderAll(); }
+
+  $('grid').addEventListener('click', function(e){ var c=e.target.closest('.day'); if(!c||!c.dataset.d||c.classList.contains('off')) return;
+    select({y:view.y,m:view.m,d:+c.dataset.d}); window.scrollTo({top:0,behavior:'smooth'}); });
+  $('tbody').addEventListener('click', function(e){ var tr=e.target.closest('tr'); if(!tr) return;
+    select({y:view.y,m:view.m,d:+tr.dataset.d}); window.scrollTo({top:0,behavior:'smooth'}); });
+  $('ramBody').addEventListener('click', function(e){ var tr=e.target.closest('tr'); if(!tr) return; var a=tr.dataset.k.split('-');
+    select({y:+a[0],m:+a[1],d:+a[2]}); window.scrollTo({top:0,behavior:'smooth'}); });
+  $('hList').addEventListener('click', function(e){ var it=e.target.closest('.hitem'); if(!it) return;
+    select(HOLIDAYS[+it.dataset.i].o); window.scrollTo({top:0,behavior:'smooth'}); });
+  $('mPrev').onclick = function(){ view.m--; if(view.m<1){view.m=12;view.y--;} renderCal(); renderTable(); };
+  $('mNext').onclick = function(){ view.m++; if(view.m>12){view.m=1;view.y++;} renderCal(); renderTable(); };
+  $('btnPrev').onclick = function(){ select(addDays(sel,-1)); };
+  $('btnNext').onclick = function(){ select(addDays(sel,1)); };
+  $('btnToday').onclick = function(){ select(today); };
+
+  // настройки
+  $('hl').value = settings.highLat;
+  KEYS.forEach(function(k){ $('a_'+k).value = settings.adj[k]||0; $('a_'+k).addEventListener('input', function(){ settings.adj[k]=Number(this.value)||0; save(); renderAll(); }); });
+  $('imsak').value = settings.imsak||0;
+  $('imsak').addEventListener('input', function(){ settings.imsak = Math.max(0, Number(this.value)||0); save(); renderAll(); });
+  $('hl').onchange = function(){ settings.highLat=this.value; save(); renderAll(); };
+  $('reset').onclick = function(){ settings={highLat:'angle',imsak:0,adj:{fajr:0,sunrise:0,dhuhr:0,asr:0,sunset:0,isha:0}}; save();
+    $('hl').value='angle'; $('imsak').value=0; KEYS.forEach(function(k){$('a_'+k).value=0;}); renderAll(); };
+
+  // ----- выбор места -----
+  function renderLoc(msg, err){
+    var g = settings.loc==='geo';
+    $('locP').className = g?'':'on'; $('locG').className = g?'on':'';
+    $('locUpd').style.display = g ? '' : 'none';
+    if (isGeo()){
+      $('locLine').textContent = 'По геолокации: ' + coordStr(settings.geo.lat, settings.geo.lng);
+      $('tzLine').textContent = tzStr(tzNow()) + ' (пояс телефона)';
+    } else {
+      $('locLine').textContent = 'м-е Песчанка, Баимский ГОК · Билибинский р-н, Чукотский АО';
+      $('tzLine').textContent = 'UTC+12';
+    }
+    var st = msg;
+    if (!st && isGeo()){
+      var t = new Date(settings.geo.time);
+      st = 'Место определено ' + t.getDate() + ' ' + MONTHS_G[t.getMonth()] + ' в ' + String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0') + (settings.geo.acc ? ' · точность ~' + (settings.geo.acc<1000 ? Math.round(settings.geo.acc)+' м' : (settings.geo.acc/1000).toFixed(1)+' км') : '');
+    }
+    $('locSt').textContent = st || ''; $('locSt').className = 'locst' + (err?' err':'');
+  }
+  function afterLocChange(){
+    cache = {};
+    var wasToday = key(sel)===key(today);
+    var n = nowChukotka(); today = {y:n.y,m:n.m,d:n.d};
+    if (wasToday && inRange(today)) { sel = today; view = {y:sel.y,m:sel.m}; }
+    renderAll();
+  }
+  function locate(){
+    if (!('geolocation' in navigator)) { renderLoc('Этот браузер не поддерживает геолокацию.', true); return; }
+    renderLoc('Определяю местоположение… (без интернета по GPS это может занять до минуты, лучше на улице)');
+    navigator.geolocation.getCurrentPosition(function(pos){
+      settings.geo = {lat:pos.coords.latitude, lng:pos.coords.longitude, acc:pos.coords.accuracy, time:Date.now()};
+      settings.loc = 'geo'; save(); renderLoc(); afterLocChange();
+    }, function(e){
+      var m = e.code===1 ? 'Нет доступа к геолокации. Разрешите доступ к местоположению для этой страницы в настройках Chrome.'
+            : e.code===3 ? 'Не удалось определить место за отведённое время. Включите GPS и попробуйте ещё раз.'
+            : 'Не удалось определить местоположение. Проверьте, что GPS включён.';
+      if (!window.isSecureContext) m = 'Геолокация работает, только если страница открыта по ссылке https (как приложение), а не как файл.';
+      if (!settings.geo) settings.loc = 'pesch';
+      renderLoc(m + (settings.geo ? ' Пока используется последнее сохранённое место.' : ' Показано время для Песчанки.'), true);
+    }, {enableHighAccuracy:true, timeout:60000, maximumAge:10*60*1000});
+  }
+  $('locP').onclick = function(){ settings.loc='pesch'; save(); renderLoc(); afterLocChange(); };
+  $('locG').onclick = function(){
+    if (settings.geo){ settings.loc='geo'; save(); renderLoc(); afterLocChange(); }
+    else { settings.loc='geo'; renderLoc(); locate(); }
+  };
+  $('locUpd').onclick = locate;
+  if (settings.loc==='geo' && !settings.geo) settings.loc='pesch';
+  today = (function(){ var n=nowChukotka(); return {y:n.y,m:n.m,d:n.d}; })();
+  sel = inRange(today) ? today : START; view = {y:sel.y, m:sel.m};
+  renderLoc();
+
+  renderAll(); tick(); setInterval(tick, 1000);
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.indexOf('http')===0) {
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+</script>
+</body>
+</html>
