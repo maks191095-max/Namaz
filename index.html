@@ -118,6 +118,18 @@ select,input[type=number]{background:var(--panel2);color:var(--text);border:1px 
 .seg button.on{background:var(--now);color:#fff}
 .locst{font-size:12.5px;color:var(--muted);line-height:1.4}
 .locst.err{color:var(--warn)}
+.qcard{display:grid;grid-template-columns:300px 1fr;gap:18px;align-items:center}
+.dialwrap{position:relative;width:100%;max-width:300px;margin:0 auto}
+#dial{width:100%;height:auto;display:block}
+#rose{transition:transform .12s linear}
+.qbig{font-size:22px;font-weight:700;margin:6px 0 4px}
+.qbig.ok{color:#6fe0b5}
+.qsmall{font-size:13px;color:var(--muted);line-height:1.5}
+.qsmall b{color:var(--text);font-weight:600}
+.qbtns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.qsun{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.55;margin-top:10px}
+.qsun b{color:var(--gold2)}
+@media (max-width:700px){ .qcard{grid-template-columns:1fr} }
 @media (max-width:640px){
   .ram .box .v{font-size:22px}
   .times{grid-template-columns:repeat(3,1fr)}
@@ -169,6 +181,39 @@ select,input[type=number]{background:var(--panel2);color:var(--text);border:1px 
       <button class="btn gold" id="btnToday" style="display:none">← Вернуться к сегодняшнему дню</button>
       <button class="btn" id="btnPrev">‹ Пред. день</button>
       <button class="btn" id="btnNext">След. день ›</button>
+    </div>
+  </div>
+
+  <div class="section-title"><h3>🕋 Направление на Киблу</h3><span class="chip" id="qbChip"></span></div>
+  <div class="card qcard">
+    <div class="dialwrap">
+      <svg id="dial" viewBox="0 0 300 300" aria-label="Компас">
+        <g id="rose" style="transform-origin:150px 150px">
+          <circle cx="150" cy="150" r="138" fill="#0f2925" stroke="#24534a" stroke-width="2"/>
+          <g id="ticks"></g>
+          <text class="lbl" data-x="150" data-y="33" x="150" y="40" text-anchor="middle" fill="#e46a5a" font-size="20" font-weight="700">С</text>
+          <text class="lbl" data-x="262" data-y="150" x="262" y="157" text-anchor="middle" fill="#9db8b0" font-size="17">В</text>
+          <text class="lbl" data-x="150" data-y="265" x="150" y="272" text-anchor="middle" fill="#9db8b0" font-size="17">Ю</text>
+          <text class="lbl" data-x="38" data-y="150" x="38" y="157" text-anchor="middle" fill="#9db8b0" font-size="17">З</text>
+          <g id="kaaba">
+            <line x1="150" y1="150" x2="150" y2="44" stroke="#d9b45a" stroke-width="4" stroke-linecap="round"/>
+            <rect x="136" y="16" width="28" height="28" rx="4" fill="#111" stroke="#d9b45a" stroke-width="2"/>
+            <rect x="136" y="23" width="28" height="4" fill="#d9b45a"/>
+          </g>
+          <circle cx="150" cy="150" r="7" fill="#d9b45a"/>
+        </g>
+        <path id="pointer" d="M150 2 L140 22 L160 22 Z" fill="#f0d58c"/>
+      </svg>
+    </div>
+    <div>
+      <div class="qsmall" id="qInfo"></div>
+      <div class="qbig" id="qTurn">Компас выключен</div>
+      <div class="qsmall" id="qStatus">Нажмите «Включить компас» и держите телефон горизонтально, экраном вверх. Верх телефона (жёлтый треугольник) должен смотреть туда, куда указывает Кааба.</div>
+      <div class="qbtns">
+        <button class="btn gold" id="qOn">🧭 Включить компас</button>
+        <button class="btn" id="qCal">☀️ Калибровать по солнцу</button>
+      </div>
+      <div class="qsun" id="qSun"></div>
     </div>
   </div>
 
@@ -236,6 +281,10 @@ select,input[type=number]{background:var(--panel2);color:var(--text);border:1px 
         <label for="imsak">Закончить сухур раньше Фаджра на (мин) — для осторожности (имсак)</label>
         <input type="number" id="imsak" min="0" max="30" step="1" value="0" style="width:90px">
       </div>
+      <div>
+        <label for="qcorr">Поправка компаса, ° (ставится автоматически при калибровке по солнцу)</label>
+        <input type="number" id="qcorr" step="0.5" value="0" style="width:90px">
+      </div>
       <div><button class="btn" id="reset">Сбросить настройки</button></div>
     </div>
   </details>
@@ -249,6 +298,8 @@ select,input[type=number]{background:var(--panel2);color:var(--text);border:1px 
       <b>Зухр:</b> истинный полдень. <b>Аср (ханафитский):</b> тень предмета равна двум его длинам плюс полуденная тень.
       <b>Магриб:</b> закат.</p>
       <p><b>По геолокации:</b> если выбрать «По геолокации», расчёт делается по координатам телефона (GPS работает и без интернета). Часовой пояс берётся из настроек телефона, поэтому время на телефоне должно быть местным. Последнее определённое место запоминается. Кнопка «Песчанка» возвращает расчёт для месторождения.</p>
+      <p><b>Кибла</b> считается по кратчайшему пути по поверхности Земли (по большому кругу) до Каабы (21,4225° с.ш., 39,8262° в.д.). Это точный расчёт, интернет не нужен. Компас использует магнитный датчик телефона. Он тоже работает без интернета, но может ошибаться на 5–15°, а рядом с металлом, техникой и машинами — сильнее. Датчик показывает магнитный север, а он отличается от настоящего. Поэтому лучше один раз откалибровать компас по солнцу, тогда поправка запомнится.</p>
+      <p><b>Название места</b> при интернете берётся из OpenStreetMap и запоминается. Без интернета показывается ближайший город из встроенного списка и расстояние до него.</p>
       <p><b>Высокая широта.</b> Песчанка лежит почти на Полярном круге:</p>
       <p>• <b>Декабрь:</b> солнце поднимается лишь на несколько минут, поэтому Аср наступает почти сразу после Зухра. Примерно с 18 по 26 декабря он по формуле не определяется. В эти дни Аср берётся по той же доле дня, что и в ближайший день, где он рассчитывается.</p>
       <p>• <b>Апрель–август:</b> солнце не опускается на 15–16° под горизонт. Тогда Фаджр и Иша ставятся по выбранному правилу (по умолчанию: доля ночи = угол/60).</p>
@@ -396,7 +447,26 @@ var PT = (function () {
     return r;
   }
 
-  return { day: dayFull, compute: compute };
+  // Положение солнца в момент ms (UTC) для точки lat/lng: высота и азимут (от севера по часовой)
+  function sunAt(ms, lat, lng) {
+    var jd = ms / 86400000 + 2440587.5;
+    var sp = sunPosition(jd);
+    var utcH = ((ms / 3600000) % 24 + 24) % 24;
+    var solar = utcH + lng / 15 + sp.eqt;
+    var H = (solar - 12) * 15;
+    var alt = asin(sin(lat) * sin(sp.decl) + cos(lat) * cos(sp.decl) * cos(H));
+    var az = fix(atan2(sin(H), cos(H) * sin(lat) - tan(sp.decl) * cos(lat)) + 180, 360);
+    return { alt: alt, az: az };
+  }
+  // Направление на Каабу (истинный азимут) и расстояние
+  function qibla(lat, lng) {
+    var kl = 21.422487, kg = 39.826206, dl = kg - lng;
+    var b = fix(atan2(sin(dl) * cos(kl), cos(lat) * sin(kl) - sin(lat) * cos(kl) * cos(dl)), 360);
+    var a = sin((kl - lat) / 2) * sin((kl - lat) / 2) + cos(lat) * cos(kl) * sin(dl / 2) * sin(dl / 2);
+    return { bearing: b, km: 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) };
+  }
+
+  return { day: dayFull, compute: compute, sunAt: sunAt, qibla: qibla };
 })();
 
 
@@ -668,7 +738,7 @@ var PT = (function () {
     $('tbody').innerHTML = html;
   }
 
-  function renderAll(){ renderBanner(); renderDay(); renderCal(); renderTable(); renderRamadan(); renderHolidays(); }
+  function renderAll(){ if (typeof renderQibla==='function' && document.getElementById('qInfo')) { try{ renderQibla(); }catch(e){} } renderBanner(); renderDay(); renderCal(); renderTable(); renderRamadan(); renderHolidays(); }
   function select(o){ if(!inRange(o)) return; sel=o; view={y:o.y,m:o.m}; renderAll(); }
 
   $('grid').addEventListener('click', function(e){ var c=e.target.closest('.day'); if(!c||!c.dataset.d||c.classList.contains('off')) return;
@@ -692,7 +762,58 @@ var PT = (function () {
   $('imsak').addEventListener('input', function(){ settings.imsak = Math.max(0, Number(this.value)||0); save(); renderAll(); });
   $('hl').onchange = function(){ settings.highLat=this.value; save(); renderAll(); };
   $('reset').onclick = function(){ settings={highLat:'angle',imsak:0,adj:{fajr:0,sunrise:0,dhuhr:0,asr:0,sunset:0,isha:0}}; save();
-    $('hl').value='angle'; $('imsak').value=0; KEYS.forEach(function(k){$('a_'+k).value=0;}); renderAll(); };
+    $('hl').value='angle'; $('imsak').value=0; settings.compassCorr=0; $('qcorr').value=0; save(); KEYS.forEach(function(k){$('a_'+k).value=0;}); renderAll(); };
+
+  var CITIES=[["Анадырь",64.734,177.514],["Билибино",68.058,166.443],["Певек",69.702,170.313],["Эгвекинот",66.322,-179.118],["Провидения",64.424,-173.229],["Лаврентия",65.58,-171.0],["Беринговский",63.064,179.33],["Кепервеем",67.845,166.14],["Омолон",65.24,160.54],["Магадан",59.568,150.808],["Сусуман",62.78,148.15],["Ягодное",62.55,149.63],["Зырянка",65.73,150.89],["Среднеколымск",67.45,153.70],["Черский",68.75,161.33],["Якутск",62.035,129.675],["Мирный",62.53,113.96],["Нерюнгри",56.66,124.71],["Петропавловск-Камчатский",53.04,158.65],["Хабаровск",48.48,135.08],["Комсомольск-на-Амуре",50.55,137.0],["Владивосток",43.115,131.885],["Южно-Сахалинск",46.96,142.74],["Благовещенск",50.29,127.53],["Чита",52.03,113.50],["Улан-Удэ",51.83,107.58],["Иркутск",52.29,104.28],["Братск",56.15,101.63],["Красноярск",56.01,92.87],["Норильск",69.35,88.20],["Абакан",53.72,91.43],["Кызыл",51.72,94.45],["Новосибирск",55.03,82.92],["Омск",54.99,73.37],["Томск",56.49,84.95],["Кемерово",55.35,86.09],["Новокузнецк",53.76,87.12],["Барнаул",53.35,83.78],["Тюмень",57.15,65.53],["Тобольск",58.20,68.25],["Сургут",61.25,73.40],["Ханты-Мансийск",61.00,69.02],["Нижневартовск",60.94,76.57],["Новый Уренгой",66.08,76.68],["Салехард",66.53,66.60],["Надым",65.53,72.52],["Екатеринбург",56.84,60.61],["Челябинск",55.16,61.40],["Магнитогорск",53.41,58.98],["Курган",55.44,65.34],["Оренбург",51.77,55.10],["Орск",51.23,58.47],["Уфа",54.74,55.97],["Стерлитамак",53.63,55.95],["Пермь",58.01,56.25],["Казань",55.79,49.12],["Набережные Челны",55.74,52.40],["Альметьевск",54.90,52.30],["Нижнекамск",55.64,51.82],["Ижевск",56.85,53.20],["Самара",53.20,50.15],["Тольятти",53.51,49.42],["Саратов",51.53,46.03],["Волгоград",48.71,44.51],["Астрахань",46.35,48.04],["Ульяновск",54.32,48.40],["Пенза",53.20,45.00],["Нижний Новгород",56.33,44.00],["Москва",55.756,37.617],["Санкт-Петербург",59.94,30.31],["Мурманск",68.97,33.07],["Архангельск",64.54,40.54],["Воркута",67.50,64.05],["Сыктывкар",61.67,50.84],["Ухта",63.56,53.70],["Ростов-на-Дону",47.23,39.72],["Краснодар",45.04,38.98],["Ставрополь",45.04,41.97],["Махачкала",42.98,47.50],["Дербент",42.06,48.29],["Грозный",43.32,45.69],["Нальчик",43.49,43.62],["Владикавказ",43.02,44.68],["Черкесск",44.23,42.05],["Назрань",43.22,44.77],["Элиста",46.31,44.26],["Воронеж",51.67,39.18],["Чебоксары",56.13,47.25],["Йошкар-Ола",56.63,47.89],["Саранск",54.18,45.18],["Киров",58.60,49.66],["Вологда",59.22,39.89],["Ярославль",57.63,39.87],["Тверь",56.86,35.90],["Калининград",54.71,20.51],["Новороссийск",44.72,37.77],["Сочи",43.59,39.72],["Симферополь",44.95,34.10],["Астана",51.169,71.449],["Алматы",43.238,76.946],["Шымкент",42.32,69.59],["Кызылорда",44.85,65.51],["Туркестан",43.30,68.25],["Тараз",42.90,71.37],["Актобе",50.28,57.17],["Атырау",47.11,51.92],["Актау",43.65,51.17],["Жанаозен",43.34,52.86],["Кульсары",46.95,54.02],["Уральск",51.23,51.37],["Караганда",49.80,73.10],["Темиртау",50.06,72.96],["Жезказган",47.80,67.71],["Сатпаев",47.90,67.53],["Балхаш",46.85,74.98],["Павлодар",52.29,76.97],["Экибастуз",51.73,75.32],["Усть-Каменогорск",49.95,82.62],["Риддер",50.34,83.51],["Семей",50.41,80.23],["Костанай",53.21,63.63],["Рудный",52.96,63.12],["Аркалык",50.25,66.91],["Петропавловск",54.87,69.15],["Кокшетау",53.28,69.39],["Щучинск",52.94,70.20],["Степногорск",52.35,71.89],["Талдыкорган",45.02,78.37],["Жаркент",44.16,80.0],["Конаев",43.87,77.06],["Талгар",43.30,77.24],["Байконур",45.62,63.31],["Аральск",46.80,61.67],["Казалинск",45.76,62.10],["Жосалы",45.49,64.08],["Шиели",44.17,66.75],["Жанакорган",43.91,67.25],["Кентау",43.52,68.51],["Сарыагаш",41.46,69.17],["Жетысай",40.78,68.33],["Ташкент",41.31,69.28],["Самарканд",39.65,66.96],["Бухара",39.77,64.42],["Наманган",41.00,71.67],["Андижан",40.78,72.34],["Фергана",40.38,71.79],["Нукус",42.46,59.60],["Ургенч",41.55,60.63],["Карши",38.86,65.79],["Термез",37.22,67.28],["Бишкек",42.87,74.59],["Ош",40.53,72.80],["Каракол",42.49,78.39],["Душанбе",38.56,68.79],["Худжанд",40.28,69.62],["Ашхабад",37.95,58.38],["Туркменабат",39.07,63.58],["Баку",40.41,49.87],["Стамбул",41.01,28.98],["Мекка",21.4225,39.8262],["Медина",24.47,39.61]];
+  var DIRS = ['С','СВ','В','ЮВ','Ю','ЮЗ','З','СЗ'];
+  var DIRS_FROM = ['севернее','северо-восточнее','восточнее','юго-восточнее','южнее','юго-западнее','западнее','северо-западнее'];
+  function dirIdx(b){ return Math.round(((b%360)+360)%360/45)%8; }
+  function nearestCity(lat,lng){
+    var best=null;
+    for (var i=0;i<CITIES.length;i++){ var c=CITIES[i]; var q=distBear(c[1],c[2],lat,lng); if(!best||q.km<best.km) best={name:c[0],km:q.km,b:q.b}; }
+    return best;
+  }
+  function distBear(la1,lo1,la2,lo2){
+    var r=Math.PI/180, dl=(lo2-lo1)*r, p1=la1*r, p2=la2*r;
+    var a=Math.sin((p2-p1)/2)*Math.sin((p2-p1)/2)+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)*Math.sin(dl/2);
+    var b=Math.atan2(Math.sin(dl)*Math.cos(p2), Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))/r;
+    return {km:6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a)), b:(b+360)%360};
+  }
+  function offlineName(lat,lng){
+    var c=nearestCity(lat,lng); if(!c) return '';
+    if (c.km < 12) return 'г. ' + c.name;
+    return '~' + Math.round(c.km) + ' км ' + DIRS_FROM[dirIdx(c.b)] + ' г. ' + c.name;
+  }
+  var placeBusy = false;
+  function fetchWithTimeout(url, ms){
+    var ctl = window.AbortController ? new AbortController() : null;
+    var t = setTimeout(function(){ if(ctl) ctl.abort(); }, ms);
+    return fetch(url, ctl?{signal:ctl.signal}:{}).then(function(r){ clearTimeout(t); if(!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  function fetchPlace(){
+    if (!settings.geo || placeBusy || navigator.onLine===false) return;
+    var g = settings.geo, lat=g.lat, lng=g.lng; placeBusy = true;
+    var u1 = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=ru&lat='+lat+'&lon='+lng;
+    fetchWithTimeout(u1, 9000).then(function(d){
+      var a = d.address || {};
+      var place = a.city || a.town || a.village || a.hamlet || a.settlement || a.isolated_dwelling || a.locality || a.suburb || a.neighbourhood || a.industrial || '';
+      var parts = [place, a.county || a.municipality || a.city_district || '', a.state || '', a.country || ''];
+      var out = [];
+      parts.forEach(function(x){ if (x && out.indexOf(x)<0) out.push(x); });
+      if (!place) out.unshift(offlineName(lat,lng));
+      if (!out.length) throw new Error('empty');
+      return out.join(', ');
+    }).catch(function(){
+      var u2 = 'https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=ru&latitude='+lat+'&longitude='+lng;
+      return fetchWithTimeout(u2, 9000).then(function(d){
+        var out=[]; [d.city||d.locality||'', d.principalSubdivision||'', d.countryName||''].forEach(function(x){ if(x&&out.indexOf(x)<0) out.push(x); });
+        if (!out.length) throw new Error('empty'); return out.join(', ');
+      });
+    }).then(function(name){
+      if (settings.geo && settings.geo.lat===lat && settings.geo.lng===lng){ settings.geo.name = name; save(); renderLoc(); }
+    }).catch(function(){}).then(function(){ placeBusy=false; });
+  }
+  window.addEventListener('online', function(){ if (isGeo() && !settings.geo.name) fetchPlace(); });
 
   // ----- выбор места -----
   function renderLoc(msg, err){
@@ -700,7 +821,7 @@ var PT = (function () {
     $('locP').className = g?'':'on'; $('locG').className = g?'on':'';
     $('locUpd').style.display = g ? '' : 'none';
     if (isGeo()){
-      $('locLine').textContent = 'По геолокации: ' + coordStr(settings.geo.lat, settings.geo.lng);
+      $('locLine').textContent = '📍 ' + (settings.geo.name || offlineName(settings.geo.lat, settings.geo.lng) + ' · ориентировочно (без интернета)');
       $('tzLine').textContent = tzStr(tzNow()) + ' (пояс телефона)';
     } else {
       $('locLine').textContent = 'м-е Песчанка, Баимский ГОК · Билибинский р-н, Чукотский АО';
@@ -709,7 +830,7 @@ var PT = (function () {
     var st = msg;
     if (!st && isGeo()){
       var t = new Date(settings.geo.time);
-      st = 'Место определено ' + t.getDate() + ' ' + MONTHS_G[t.getMonth()] + ' в ' + String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0') + (settings.geo.acc ? ' · точность ~' + (settings.geo.acc<1000 ? Math.round(settings.geo.acc)+' м' : (settings.geo.acc/1000).toFixed(1)+' км') : '');
+      st = coordStr(settings.geo.lat, settings.geo.lng) + ' · определено ' + t.getDate() + ' ' + MONTHS_G[t.getMonth()] + ' в ' + String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0') + (settings.geo.acc ? ' · точность ~' + (settings.geo.acc<1000 ? Math.round(settings.geo.acc)+' м' : (settings.geo.acc/1000).toFixed(1)+' км') : '');
     }
     $('locSt').textContent = st || ''; $('locSt').className = 'locst' + (err?' err':'');
   }
@@ -725,7 +846,7 @@ var PT = (function () {
     renderLoc('Определяю местоположение… (без интернета по GPS это может занять до минуты, лучше на улице)');
     navigator.geolocation.getCurrentPosition(function(pos){
       settings.geo = {lat:pos.coords.latitude, lng:pos.coords.longitude, acc:pos.coords.accuracy, time:Date.now()};
-      settings.loc = 'geo'; save(); renderLoc(); afterLocChange();
+      settings.loc = 'geo'; save(); renderLoc(); afterLocChange(); fetchPlace();
     }, function(e){
       var m = e.code===1 ? 'Нет доступа к геолокации. Разрешите доступ к местоположению для этой страницы в настройках Chrome.'
             : e.code===3 ? 'Не удалось определить место за отведённое время. Включите GPS и попробуйте ещё раз.'
@@ -733,7 +854,7 @@ var PT = (function () {
       if (!window.isSecureContext) m = 'Геолокация работает, только если страница открыта по ссылке https (как приложение), а не как файл.';
       if (!settings.geo) settings.loc = 'pesch';
       renderLoc(m + (settings.geo ? ' Пока используется последнее сохранённое место.' : ' Показано время для Песчанки.'), true);
-    }, {enableHighAccuracy:true, timeout:60000, maximumAge:10*60*1000});
+    }, {enableHighAccuracy:true, timeout:60000, maximumAge:60000});
   }
   $('locP').onclick = function(){ settings.loc='pesch'; save(); renderLoc(); afterLocChange(); };
   $('locG').onclick = function(){
@@ -746,6 +867,108 @@ var PT = (function () {
   sel = inRange(today) ? today : START; view = {y:sel.y, m:sel.m};
   renderLoc();
 
+  // ----- Кибла и компас -----
+  (function(){ var h=''; for (var a=0;a<360;a+=5){ var L=a%30===0?14:6, r=a*Math.PI/180, x1=150+Math.sin(r)*138, y1=150-Math.cos(r)*138, x2=150+Math.sin(r)*(138-L), y2=150-Math.cos(r)*(138-L);
+      h+='<line x1="'+x1.toFixed(1)+'" y1="'+y1.toFixed(1)+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'" stroke="'+(a%90===0?'#d8efe7':'#4f7d72')+'" stroke-width="'+(a%30===0?2:1)+'"/>'; }
+    $('ticks').innerHTML = h; })();
+  if (settings.compassCorr==null) settings.compassCorr = 0;
+  var compassOn=false, rawHeading=null, smX=null, smY=null, lastEvt=0, vibrated=false;
+  function norm180(a){ a=((a%360)+360)%360; return a>180?a-360:a; }
+  function qb(){ return PT.qibla(curLat(), curLng()); }
+  function hm(ms){ var t=new Date(ms + tzNow()*3600000); return String(t.getUTCHours()).padStart(2,'0')+':'+String(t.getUTCMinutes()).padStart(2,'0'); }
+  function renderQibla(){
+    var q = qb();
+    $('qbChip').innerHTML = '<b>'+q.bearing.toFixed(1).replace('.',',')+'°</b> · '+DIRS[dirIdx(q.bearing)]+' · '+Math.round(q.km).toLocaleString('ru-RU')+' км до Мекки';
+    $('qInfo').innerHTML = 'Кибла: <b>'+q.bearing.toFixed(1).replace('.',',')+'°</b> от севера по часовой стрелке (направление '+DIRS[dirIdx(q.bearing)]+') · для: '+(isGeo()?'вашего места':'Песчанки');
+    $('kaaba').setAttribute('transform','rotate('+q.bearing.toFixed(2)+' 150 150)');
+    // солнце
+    var now=Date.now(), s=PT.sunAt(now, curLat(), curLng());
+    var html = 'Солнце сейчас: азимут <b>'+Math.round(s.az)+'°</b>, '+(s.alt>0?'высота '+Math.round(s.alt)+'°':'за горизонтом')+'.';
+    // моменты, когда солнце / тень указывают на Киблу (сегодня)
+    var day0 = absMs(today, 0), hits=[], prev=null;
+    for (var m=0;m<=1440;m+=2){
+      var ms=day0+m*60000, p=PT.sunAt(ms, curLat(), curLng());
+      var d1=norm180(p.az-q.bearing), d2=norm180(p.az-q.bearing-180);
+      if (prev){
+        if (p.alt>1 && prev.d1*d1<=0 && Math.abs(d1)<30) hits.push({t:ms,k:'sun'});
+        if (p.alt>1 && prev.d2*d2<=0 && Math.abs(d2)<30) hits.push({t:ms,k:'shadow'});
+      }
+      prev={d1:d1,d2:d2};
+    }
+    hits.forEach(function(h){
+      html += '<br>'+(h.k==='sun' ? '☀️ Сегодня в <b>'+hm(h.t)+'</b> солнце будет точно в стороне Киблы: встаньте лицом к солнцу.'
+                                  : '🧍 Сегодня в <b>'+hm(h.t)+'</b> тень от вертикального предмета укажет на Киблу.');
+    });
+    if (!hits.length) html += '<br>Сегодня солнце не проходит через направление Киблы, пока оно над горизонтом. Ориентируйтесь по градусам или по компасу.';
+    $('qSun').innerHTML = html;
+    $('qCal').disabled = !(s.alt>2);
+    $('qCal').title = s.alt>2 ? '' : 'Солнце за горизонтом или слишком низко';
+  }
+  function onOrient(e, absolute){
+    var h=null;
+    if (typeof e.webkitCompassHeading==='number') h=e.webkitCompassHeading;
+    else if (e.alpha!=null && (absolute || e.absolute)) h=360-e.alpha;
+    if (h==null) return;
+    var sa = (screen.orientation && typeof screen.orientation.angle==='number') ? screen.orientation.angle : (window.orientation||0);
+    h = (h + sa + 360) % 360;
+    lastEvt = Date.now();
+    var r=h*Math.PI/180;
+    if (smX==null){ smX=Math.cos(r); smY=Math.sin(r); } else { smX=smX*0.8+Math.cos(r)*0.2; smY=smY*0.8+Math.sin(r)*0.2; }
+    rawHeading = (Math.atan2(smY,smX)*180/Math.PI+360)%360;
+    drawCompass();
+  }
+  function onAbs(e){ onOrient(e,true); }
+  function onRel(e){ if (Date.now()-lastEvt>1500) onOrient(e,false); }
+  function drawCompass(){
+    if (rawHeading==null) return;
+    var head = (rawHeading + Number(settings.compassCorr||0) + 360) % 360;
+    $('rose').style.transform = 'rotate('+(-head).toFixed(1)+'deg)';
+    var lb = document.querySelectorAll('#rose .lbl');
+    for (var i=0;i<lb.length;i++) lb[i].setAttribute('transform','rotate('+head.toFixed(1)+' '+lb[i].getAttribute('data-x')+' '+lb[i].getAttribute('data-y')+')');
+    var diff = norm180(qb().bearing - head), ad=Math.abs(diff);
+    var t = $('qTurn');
+    if (ad <= 3){ t.textContent='✓ Вы смотрите на Киблу'; t.className='qbig ok'; if(!vibrated && navigator.vibrate){ navigator.vibrate(80); vibrated=true; } }
+    else { t.textContent = 'Повернитесь на '+Math.round(ad)+'° '+(diff>0?'вправо →':'← влево'); t.className='qbig'; if (ad>8) vibrated=false; }
+    $('qStatus').textContent = 'Телефон смотрит на '+Math.round(head)+'° ('+DIRS[dirIdx(head)]+')'+(Number(settings.compassCorr)?' · поправка '+Number(settings.compassCorr).toFixed(1)+'°':'')+'. Держите телефон ровно, подальше от металла и техники.';
+  }
+  function startCompass(){
+    var go = function(){
+      window.addEventListener('deviceorientationabsolute', onAbs, true);
+      window.addEventListener('deviceorientation', onRel, true);
+      compassOn=true; $('qOn').textContent='⏹ Выключить компас';
+      $('qTurn').textContent='Жду данные компаса…'; $('qTurn').className='qbig';
+      setTimeout(function(){ if (compassOn && rawHeading==null){
+        $('qTurn').textContent='Компас недоступен';
+        $('qStatus').textContent = window.isSecureContext ? 'Телефон не передаёт данные компаса в браузер. Ориентируйтесь по градусам Киблы и по солнцу (ниже).' : 'Компас работает только в приложении, открытом по ссылке https, а не как файл.';
+      } }, 3000);
+    };
+    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission==='function'){
+      try { DeviceOrientationEvent.requestPermission().catch(function(){}); } catch(e){}
+    }
+    go();
+  }
+  function stopCompass(){
+    window.removeEventListener('deviceorientationabsolute', onAbs, true);
+    window.removeEventListener('deviceorientation', onRel, true);
+    compassOn=false; rawHeading=null; smX=smY=null; $('qOn').textContent='🧭 Включить компас';
+    $('rose').style.transform=''; [].forEach.call(document.querySelectorAll('#rose .lbl'), function(l){ l.removeAttribute('transform'); }); $('qTurn').textContent='Компас выключен'; $('qTurn').className='qbig';
+  }
+  $('qOn').onclick = function(){ compassOn ? stopCompass() : startCompass(); };
+  document.addEventListener('visibilitychange', function(){ if (document.hidden && compassOn) stopCompass(); });
+  $('qCal').onclick = function(){
+    if (!compassOn || rawHeading==null){ alert('Сначала включите компас. Затем направьте верх телефона на солнце (держа его горизонтально) и снова нажмите эту кнопку.'); return; }
+    var s = PT.sunAt(Date.now(), curLat(), curLng());
+    if (s.alt<=2){ alert('Солнце слишком низко или за горизонтом.'); return; }
+    if (!confirm('Верх телефона сейчас направлен точно на солнце?')) return;
+    settings.compassCorr = Math.round(norm180(s.az - rawHeading)*10)/10; save();
+    $('qcorr').value = settings.compassCorr; drawCompass();
+    $('qStatus').textContent = 'Готово! Поправка компаса: '+settings.compassCorr+'°. Она сохранена.';
+  };
+  $('qcorr').value = settings.compassCorr;
+  $('qcorr').addEventListener('input', function(){ settings.compassCorr = Number(this.value)||0; save(); drawCompass(); });
+  setInterval(function(){ renderQibla(); }, 60000);
+
+  if (isGeo() && !settings.geo.name) fetchPlace();
   renderAll(); tick(); setInterval(tick, 1000);
 })();
 </script>
